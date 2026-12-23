@@ -1,0 +1,38 @@
+from cache import SemanticCache
+
+VECTORS = {"capital of France?": [1, 0], "What's France's capital?": [0.99, 0.05], "How do I cook rice?": [0, 1]}
+
+
+def make(**options):
+    return SemanticCache(embedder=lambda texts: [VECTORS.get(t, [1, 0]) for t in texts], **options)
+
+
+def test_same_meaning_is_reused_and_different_is_not():
+    cache, calls = make(), []
+    compute = lambda q: calls.append(q) or f"answer {len(calls)}"
+    assert cache.answer("capital of France?", compute) == ("answer 1", False)
+    assert cache.answer("What's France's capital?", compute) == ("answer 1", True)
+    assert cache.answer("How do I cook rice?", compute) == ("answer 2", False)
+
+
+def test_numbers_and_negations_block_reuse():
+    cache = make()  # every question here gets the same vector
+    cache.answer("Sales in 2024?", lambda q: "10")
+    assert cache.answer("Sales in 2025?", lambda q: "20") == ("20", False)
+    cache.answer("Is it safe to mix?", lambda q: "yes")
+    assert cache.answer("Isn't it safe to mix?", lambda q: "?")[1] is False
+
+
+def test_old_answers_expire_and_empty_ones_are_not_kept():
+    now = [0]
+    cache = make(max_age=10, clock=lambda: now[0])
+    cache.answer("x", lambda q: "")
+    assert cache.answer("x", lambda q: "real") == ("real", False)
+    now[0] = 11
+    assert cache.answer("x", lambda q: "newer") == ("newer", False)
+
+
+def test_cache_survives_a_restart(tmp_path):
+    path = str(tmp_path / "c.db")
+    make(path=path).answer("x", lambda q: "saved")
+    assert make(path=path).answer("x", lambda q: "other") == ("saved", True)

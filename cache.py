@@ -1,0 +1,62 @@
+"""Usage: python cache.py            starts a chat that shows when the cache was used"""
+import json
+import math
+import re
+import sqlite3
+import time
+
+from llm import ask, embed, run_cli
+
+NEGATIONS = {"not", "no", "never", "without", "cannot"}
+
+
+def cosine(a, b) -> float:
+    size = math.hypot(*a) * math.hypot(*b)
+    return sum(x * y for x, y in zip(a, b)) / size if size else 0.0
+
+
+def must_match(question: str) -> str:
+    """Numbers and negations change the answer but barely change the vector, so they must be identical."""
+    text = question.lower().replace("n't", " not")
+    return json.dumps([sorted(re.findall(r"\d+(?:\.\d+)?", text)), sorted(NEGATIONS & set(re.findall(r"\w+", text)))])
+
+
+class SemanticCache:
+    def __init__(self, path: str = ":memory:", threshold: float = 0.92, max_age: float = 86_400,
+                 embedder=embed, clock=time.time):
+        self.db = sqlite3.connect(path)
+        self.db.execute("CREATE TABLE IF NOT EXISTS answers (question TEXT PRIMARY KEY, facts TEXT, vector TEXT, answer TEXT, saved REAL)")
+        self.threshold, self.max_age, self.embedder, self.clock = threshold, max_age, embedder, clock
+
+    def _find(self, question: str, vector) -> str | None:
+        with self.db:
+            self.db.execute("DELETE FROM answers WHERE saved < ?", (self.clock() - self.max_age,))
+        rows = self.db.execute("SELECT vector, answer FROM answers WHERE facts = ?", (must_match(question),))
+        best = max(((cosine(json.loads(v), vector), a) for v, a in rows), default=(0, None))
+        return best[1] if best[0] >= self.threshold else None
+
+    def answer(self, question: str, compute) -> tuple[str, bool]:
+        """Return the answer and whether it came from the cache."""
+        vector = self.embedder([question])[0]
+        found = self._find(question, vector)
+        if found is not None:
+            return found, True
+        result = compute(question)
+        if result.strip():  # an empty reply is a failure, not an answer worth keeping
+            with self.db:
+                self.db.execute("INSERT OR REPLACE INTO answers VALUES (?,?,?,?,?)",
+                                (question, must_match(question), json.dumps(vector), result, self.clock()))
+        return result, False
+
+
+def main():
+    cache = SemanticCache("cache.db")
+    print("Ask something, then ask it again in other words. Press Enter on an empty line to stop.")
+    while question := input("\n> ").strip():
+        started = time.time()
+        reply, hit = cache.answer(question, lambda q: ask("Answer briefly.", q))
+        print(f"{reply}\n[{'from cache' if hit else 'new answer'}, {time.time() - started:.1f}s]")
+
+
+if __name__ == "__main__":
+    run_cli(main)

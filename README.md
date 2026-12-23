@@ -1,0 +1,36 @@
+# Semantic Cache
+
+Reuses an AI answer when a new question means the same thing, so repeat questions are instant.
+
+Runs on your own computer with a free local model. No API key, no paid service.
+
+## Set up
+
+Install [Ollama](https://ollama.com) and Python 3.11 or newer, then:
+
+```
+ollama create local-ai -f Modelfile
+ollama pull nomic-embed-text
+pip install -r requirements.txt
+```
+
+## Use it
+
+```
+python cache.py
+```
+
+## How it works
+
+1. Each question becomes a vector. A close enough match returns the saved answer.
+2. Vectors barely notice that "sales in 2024" and "sales in 2025" differ. So numbers and negations
+   must match exactly before an answer is reused.
+3. Answers expire after a day, and empty replies are never saved.
+
+## Limits
+
+- Swapped names, such as "Lahore to Karachi" and "Karachi to Lahore", can still be confused.
+- The 0.92 threshold is a starting point. Test it on your own questions.
+- Do not share one cache between users if answers depend on who is asking.
+- The automated tests (`pytest`) use a stand-in for the model. Answer quality with a real model
+  has not been measured.
