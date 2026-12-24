@@ -36,3 +36,10 @@ def test_cache_survives_a_restart(tmp_path):
     path = str(tmp_path / "c.db")
     make(path=path).answer("x", lambda q: "saved")
     assert make(path=path).answer("x", lambda q: "other") == ("saved", True)
+
+
+def test_changing_the_embedding_model_does_not_reuse_old_answers(tmp_path, monkeypatch):
+    path = str(tmp_path / "c.db")
+    make(path=path).answer("x", lambda q: "old model")
+    monkeypatch.setenv("OLLAMA_EMBED_MODEL", "another-model")
+    assert make(path=path).answer("x", lambda q: "new model") == ("new model", False)
