@@ -25,11 +25,14 @@ python cache.py
 1. Each question becomes a vector. A close enough match returns the saved answer.
 2. Vectors barely notice that "sales in 2024" and "sales in 2025" differ. So numbers and negations
    must match exactly before an answer is reused.
-3. Answers expire after a day, and empty replies are never saved.
+3. The same words in another order do not match, so "Lahore to Karachi" and "Karachi to Lahore"
+   get their own answers.
+4. Answers expire after a day, and empty replies are never saved.
 
 ## Limits
 
-- Swapped names, such as "Lahore to Karachi" and "Karachi to Lahore", can still be confused.
+- Swapped names can still be confused if the wording changes too, as in "flights from Lahore to
+  Karachi" and "how do I fly from Karachi to Lahore".
 - The 0.92 threshold is a starting point. Test it on your own questions.
 - Do not share one cache between users if answers depend on who is asking.
 - The automated tests (`pytest`) use a stand-in for the model. Answer quality with a real model

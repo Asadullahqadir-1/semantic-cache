@@ -43,3 +43,10 @@ def test_changing_the_embedding_model_does_not_reuse_old_answers(tmp_path, monke
     make(path=path).answer("x", lambda q: "old model")
     monkeypatch.setenv("OLLAMA_EMBED_MODEL", "another-model")
     assert make(path=path).answer("x", lambda q: "new model") == ("new model", False)
+
+
+def test_swapped_names_are_not_reused():
+    cache = SemanticCache(embedder=lambda texts: [[1.0, 0.0] for _ in texts])  # every question looks the same
+    cache.answer("Bus from Lahore to Karachi?", lambda q: "north to south")
+    assert cache.answer("Bus from Karachi to Lahore?", lambda q: "south to north") == ("south to north", False)
+    assert cache.answer("bus from Lahore to Karachi", lambda q: "?") == ("north to south", True)

@@ -23,6 +23,13 @@ def must_match(question: str) -> str:
                        embed_model()])
 
 
+def reordered(a: str, b: str) -> bool:
+    """True for the same words in another order. "Lahore to Karachi" is not "Karachi to Lahore",
+    but their vectors are almost the same."""
+    first, second = (re.findall(r"\w+", q.lower()) for q in (a, b))
+    return first != second and sorted(first) == sorted(second)
+
+
 class SemanticCache:
     def __init__(self, path: str = ":memory:", threshold: float = 0.92, max_age: float = 86_400,
                  embedder=embed, clock=time.time):
@@ -33,8 +40,8 @@ class SemanticCache:
     def _find(self, question: str, vector) -> str | None:
         with self.db:
             self.db.execute("DELETE FROM answers WHERE saved < ?", (self.clock() - self.max_age,))
-        rows = self.db.execute("SELECT vector, answer FROM answers WHERE facts = ?", (must_match(question),))
-        best = max(((cosine(json.loads(v), vector), a) for v, a in rows), default=(0, None))
+        rows = self.db.execute("SELECT vector, answer, question FROM answers WHERE facts = ?", (must_match(question),))
+        best = max(((cosine(json.loads(v), vector), a) for v, a, q in rows if not reordered(q, question)), default=(0, None))
         return best[1] if best[0] >= self.threshold else None
 
     def answer(self, question: str, compute) -> tuple[str, bool]:
