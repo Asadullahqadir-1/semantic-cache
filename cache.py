@@ -86,6 +86,15 @@ class SemanticCache:
         return result, False
 
 
+def saving(times: list[tuple[bool, float]]) -> str:
+    """What the cache saved in this chat, compared with the average time of a new answer."""
+    hits, new = [t for hit, t in times if hit], [t for hit, t in times if not hit]
+    text = f"{len(hits)} of {len(times)} answers came from the cache"
+    if hits and new:
+        text += f", which saved about {max(0.0, len(hits) * sum(new) / len(new) - sum(hits)):.0f} seconds"
+    return text + "."
+
+
 def main():
     cache = SemanticCache("cache.db")
     if sys.argv[1:] == ["list"]:
@@ -103,10 +112,14 @@ def main():
     if sys.argv[1:]:
         sys.exit(__doc__)
     print("Ask something, then ask it again in other words. Press Enter on an empty line to stop.")
+    times = []
     while question := input("\n> ").strip():
         started = time.time()
         reply, hit = cache.answer(question, lambda q: ask("Answer briefly.", q))
-        print(f"{reply}\n[{'from cache' if hit else 'new answer'}, {time.time() - started:.1f}s]")
+        times.append((hit, time.time() - started))
+        print(f"{reply}\n[{'from cache' if hit else 'new answer'}, {times[-1][1]:.1f}s]")
+    if times:
+        print(saving(times))
 
 
 if __name__ == "__main__":

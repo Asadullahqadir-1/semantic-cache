@@ -95,3 +95,9 @@ def test_one_wrong_answer_can_be_forgotten():
     cache.answer("How do I cook rice?", lambda q: "wrong")
     assert cache.forget("How do I cook rice?") and not cache.forget("How do I cook rice?")
     assert [q for q, _ in cache.saved()] == ["old?"]
+
+
+def test_the_saving_compares_with_new_answers():
+    import cache as app
+    assert app.saving([(False, 10), (False, 14), (True, 1), (True, 1)]) == "2 of 4 answers came from the cache, which saved about 22 seconds."
+    assert app.saving([(False, 10)]) == "0 of 1 answers came from the cache."
