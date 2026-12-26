@@ -50,3 +50,9 @@ def test_swapped_names_are_not_reused():
     cache.answer("Bus from Lahore to Karachi?", lambda q: "north to south")
     assert cache.answer("Bus from Karachi to Lahore?", lambda q: "south to north") == ("south to north", False)
     assert cache.answer("bus from Lahore to Karachi", lambda q: "?") == ("north to south", True)
+
+
+def test_a_curly_apostrophe_still_means_not():
+    cache = make()  # every question here gets the same vector
+    cache.answer("Should I mix them?", lambda q: "yes")
+    assert cache.answer("Shouldn\u2019t I mix them?", lambda q: "no") == ("no", False)

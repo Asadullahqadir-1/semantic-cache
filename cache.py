@@ -18,7 +18,7 @@ def cosine(a, b) -> float:
 def must_match(question: str) -> str:
     """Numbers and negations change the answer but barely change the vector, so they must be identical.
     So must the embedding model, because vectors from different models cannot be compared."""
-    text = question.lower().replace("n't", " not")
+    text = question.lower().replace("\u2019", "'").replace("n't", " not")
     return json.dumps([sorted(re.findall(r"\d+(?:\.\d+)?", text)), sorted(NEGATIONS & set(re.findall(r"\w+", text))),
                        embed_model()])
 
