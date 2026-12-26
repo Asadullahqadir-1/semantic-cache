@@ -18,6 +18,8 @@ pip install -r requirements.txt
 
 ```
 python cache.py
+python cache.py list
+python cache.py clear
 ```
 
 ## How it works
