@@ -7,6 +7,8 @@ import time
 
 from llm import ask, embed, embed_model, run_cli
 
+NUMBERS = {word: str(n) for n, word in enumerate(
+    "zero one two three four five six seven eight nine ten eleven twelve".split())}
 NEGATIONS = {"not", "no", "never", "without", "cannot"}
 
 
@@ -19,7 +21,10 @@ def must_match(question: str) -> str:
     """Numbers and negations change the answer but barely change the vector, so they must be identical.
     So must the embedding model, because vectors from different models cannot be compared."""
     text = question.lower().replace("\u2019", "'").replace("n't", " not")
-    return json.dumps([sorted(re.findall(r"\d+(?:\.\d+)?", text)), sorted(NEGATIONS & set(re.findall(r"\w+", text))),
+    # "one" is left out, because it is usually not a number, as in "which one is best"
+    text_words = re.sub(r"[^\W\d_]+", lambda m: NUMBERS.get(m[0], m[0]) if m[0] != "one" else m[0], text)
+    numbers = re.findall(r"\d+(?:\.\d+)?", text_words)
+    return json.dumps([sorted(numbers), sorted(NEGATIONS & set(re.findall(r"\w+", text))),
                        embed_model()])
 
 

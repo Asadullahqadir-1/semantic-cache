@@ -56,3 +56,12 @@ def test_a_curly_apostrophe_still_means_not():
     cache = make()  # every question here gets the same vector
     cache.answer("Should I mix them?", lambda q: "yes")
     assert cache.answer("Shouldn\u2019t I mix them?", lambda q: "no") == ("no", False)
+
+
+def test_numbers_written_as_words_count_too():
+    cache = make()
+    cache.answer("Rice for two people?", lambda q: "1 cup")
+    assert cache.answer("Rice for five people?", lambda q: "3 cups") == ("3 cups", False)
+    assert cache.answer("Rice for 2 people?", lambda q: "?") == ("1 cup", True)
+    cache.answer("Which one is best?", lambda q: "A")
+    assert cache.answer("Which is best?", lambda q: "?") == ("A", True)
