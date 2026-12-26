@@ -1,4 +1,5 @@
 """Usage: python cache.py            starts a chat that shows when the cache was used
+       python cache.py ask "How do I cook rice?"      answers one question and stops, for use in scripts
        python cache.py list       shows the saved questions and their age
        python cache.py forget "How do I cook rice?"   deletes one saved answer
        python cache.py clear      deletes every saved answer"""
@@ -100,6 +101,11 @@ def main():
     if sys.argv[1:] == ["list"]:
         for question, hours in cache.saved():
             print(f"{hours:5.1f} hours  {question}")
+        return
+    if sys.argv[1:2] == ["ask"] and len(sys.argv) == 3 and sys.argv[2].strip():
+        reply, hit = cache.answer(sys.argv[2].strip(), lambda q: ask("Answer briefly.", q))
+        print(reply)
+        print("[from cache]" if hit else "[new answer]", file=sys.stderr)  # kept apart, so a script gets only the answer
         return
     if sys.argv[1:2] == ["forget"] and len(sys.argv) == 3:
         if not cache.forget(sys.argv[2]):

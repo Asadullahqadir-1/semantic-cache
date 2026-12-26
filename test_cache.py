@@ -101,3 +101,16 @@ def test_the_saving_compares_with_new_answers():
     import cache as app
     assert app.saving([(False, 10), (False, 14), (True, 1), (True, 1)]) == "2 of 4 answers came from the cache, which saved about 22 seconds."
     assert app.saving([(False, 10)]) == "0 of 1 answers came from the cache."
+
+
+def test_one_question_from_the_command_line(monkeypatch, capsys):
+    import cache as app
+    shared = make()
+    monkeypatch.setattr(app, "SemanticCache", lambda path: shared)
+    monkeypatch.setattr(app, "ask", lambda system, question: "Boil it.")
+    monkeypatch.setattr("sys.argv", ["cache.py", "ask", "How do I cook rice?"])
+    seen = []
+    for _ in range(2):
+        app.main()
+        seen.append(capsys.readouterr())
+    assert [s.out for s in seen] == ["Boil it.\n"] * 2 and [s.err for s in seen] == ["[new answer]\n", "[from cache]\n"]
