@@ -75,3 +75,15 @@ def test_the_oldest_answers_go_when_the_cache_is_full():
         cache.answer(f"Sales in {year}?", lambda q: str(year))
     assert cache.answer("Sales in 2022?", lambda q: "new") == ("2022", True)
     assert cache.answer("Sales in 2021?", lambda q: "new") == ("new", False)
+
+
+def test_list_and_clear():
+    now = [0]
+    cache = make(max_age=10_000, clock=lambda: now[0])
+    cache.answer("old?", lambda q: "a")
+    now[0] = 7200
+    cache.answer("How do I cook rice?", lambda q: "b")
+    assert cache.saved() == [("How do I cook rice?", 0), ("old?", 2)]
+    now[0] = 12_000
+    assert [q for q, _ in cache.saved()] == ["How do I cook rice?"]
+    assert cache.clear() == 2 and cache.saved() == []

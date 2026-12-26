@@ -1,8 +1,11 @@
-"""Usage: python cache.py            starts a chat that shows when the cache was used"""
+"""Usage: python cache.py            starts a chat that shows when the cache was used
+       python cache.py list       shows the saved questions and their age
+       python cache.py clear      deletes every saved answer"""
 import json
 import math
 import re
 import sqlite3
+import sys
 import time
 
 from llm import ask, embed, embed_model, run_cli
@@ -50,6 +53,16 @@ class SemanticCache:
         best = max(((cosine(json.loads(v), vector), a) for v, a, q in rows if not reordered(q, question)), default=(0, None))
         return best[1] if best[0] >= self.threshold else None
 
+    def saved(self) -> list[tuple[str, float]]:
+        """The questions that can still be reused, newest first, with their age in hours."""
+        now = self.clock()
+        return [(question, (now - saved) / 3600) for question, saved in self.db.execute(
+            "SELECT question, saved FROM answers WHERE saved >= ? ORDER BY saved DESC", (now - self.max_age,))]
+
+    def clear(self) -> int:
+        with self.db:
+            return self.db.execute("DELETE FROM answers").rowcount
+
     def answer(self, question: str, compute) -> tuple[str, bool]:
         """Return the answer and whether it came from the cache."""
         vector = self.embedder([question])[0]
@@ -69,6 +82,15 @@ class SemanticCache:
 
 def main():
     cache = SemanticCache("cache.db")
+    if sys.argv[1:] == ["list"]:
+        for question, hours in cache.saved():
+            print(f"{hours:5.1f} hours  {question}")
+        return
+    if sys.argv[1:] == ["clear"]:
+        print(f"Deleted {cache.clear()} answer(s).")
+        return
+    if sys.argv[1:]:
+        sys.exit(__doc__)
     print("Ask something, then ask it again in other words. Press Enter on an empty line to stop.")
     while question := input("\n> ").strip():
         started = time.time()
