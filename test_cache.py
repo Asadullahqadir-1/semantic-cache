@@ -65,3 +65,13 @@ def test_numbers_written_as_words_count_too():
     assert cache.answer("Rice for 2 people?", lambda q: "?") == ("1 cup", True)
     cache.answer("Which one is best?", lambda q: "A")
     assert cache.answer("Which is best?", lambda q: "?") == ("A", True)
+
+
+def test_the_oldest_answers_go_when_the_cache_is_full():
+    now = [0]
+    cache = SemanticCache(embedder=lambda t: [[1.0, 0.0]], max_answers=2, clock=lambda: now[0])
+    for year in (2021, 2022, 2023):
+        now[0] += 1
+        cache.answer(f"Sales in {year}?", lambda q: str(year))
+    assert cache.answer("Sales in 2022?", lambda q: "new") == ("2022", True)
+    assert cache.answer("Sales in 2021?", lambda q: "new") == ("new", False)

@@ -36,11 +36,12 @@ def reordered(a: str, b: str) -> bool:
 
 
 class SemanticCache:
-    def __init__(self, path: str = ":memory:", threshold: float = 0.92, max_age: float = 86_400,
+    def __init__(self, path: str = ":memory:", threshold: float = 0.92, max_age: float = 86_400, max_answers: int = 1000,
                  embedder=embed, clock=time.time):
         self.db = sqlite3.connect(path)
         self.db.execute("CREATE TABLE IF NOT EXISTS answers (question TEXT PRIMARY KEY, facts TEXT, vector TEXT, answer TEXT, saved REAL)")
         self.threshold, self.max_age, self.embedder, self.clock = threshold, max_age, embedder, clock
+        self.max_answers = max_answers
 
     def _find(self, question: str, vector) -> str | None:
         with self.db:
@@ -60,6 +61,9 @@ class SemanticCache:
             with self.db:
                 self.db.execute("INSERT OR REPLACE INTO answers VALUES (?,?,?,?,?)",
                                 (question, must_match(question), json.dumps(vector), result, self.clock()))
+                # Every saved answer is compared with every question, so an endless cache gets slow
+                self.db.execute("DELETE FROM answers WHERE rowid NOT IN (SELECT rowid FROM answers "
+                                "ORDER BY saved DESC, rowid DESC LIMIT ?)", (self.max_answers,))
         return result, False
 
 
