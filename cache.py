@@ -1,5 +1,6 @@
 """Usage: python cache.py            starts a chat that shows when the cache was used
        python cache.py list       shows the saved questions and their age
+       python cache.py forget "How do I cook rice?"   deletes one saved answer
        python cache.py clear      deletes every saved answer"""
 import json
 import math
@@ -59,6 +60,11 @@ class SemanticCache:
         return [(question, (now - saved) / 3600) for question, saved in self.db.execute(
             "SELECT question, saved FROM answers WHERE saved >= ? ORDER BY saved DESC", (now - self.max_age,))]
 
+    def forget(self, question: str) -> bool:
+        """Delete one answer, for example a wrong one. The question must be written as in the list."""
+        with self.db:
+            return self.db.execute("DELETE FROM answers WHERE question = ?", (question,)).rowcount > 0
+
     def clear(self) -> int:
         with self.db:
             return self.db.execute("DELETE FROM answers").rowcount
@@ -85,6 +91,11 @@ def main():
     if sys.argv[1:] == ["list"]:
         for question, hours in cache.saved():
             print(f"{hours:5.1f} hours  {question}")
+        return
+    if sys.argv[1:2] == ["forget"] and len(sys.argv) == 3:
+        if not cache.forget(sys.argv[2]):
+            raise ValueError("That question is not saved. Copy it exactly from: python cache.py list")
+        print("Deleted.")
         return
     if sys.argv[1:] == ["clear"]:
         print(f"Deleted {cache.clear()} answer(s).")

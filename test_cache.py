@@ -87,3 +87,11 @@ def test_list_and_clear():
     now[0] = 12_000
     assert [q for q, _ in cache.saved()] == ["How do I cook rice?"]
     assert cache.clear() == 2 and cache.saved() == []
+
+
+def test_one_wrong_answer_can_be_forgotten():
+    cache = make()
+    cache.answer("old?", lambda q: "a")
+    cache.answer("How do I cook rice?", lambda q: "wrong")
+    assert cache.forget("How do I cook rice?") and not cache.forget("How do I cook rice?")
+    assert [q for q, _ in cache.saved()] == ["old?"]

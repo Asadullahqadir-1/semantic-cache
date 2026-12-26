@@ -19,6 +19,7 @@ pip install -r requirements.txt
 ```
 python cache.py
 python cache.py list
+python cache.py forget "How do I cook rice?"
 python cache.py clear
 ```
 
