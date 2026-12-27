@@ -152,3 +152,14 @@ def test_the_threshold_setting():
     for wrong in ("high", "0", "1.5", "nan"):
         with pytest.raises(ValueError, match="CACHE_THRESHOLD"):
             threshold_from(wrong)
+
+
+def test_reuse_is_counted_and_old_caches_still_open(tmp_path):
+    import sqlite3
+    path = str(tmp_path / "old.db")
+    with sqlite3.connect(path) as db:
+        db.execute("CREATE TABLE answers (question TEXT PRIMARY KEY, facts TEXT, vector TEXT, answer TEXT, saved REAL)")
+    cache = make(path=path)
+    for question in ("capital of France?", "What's France's capital?", "capital of France?", "How do I cook rice?"):
+        cache.answer(question, lambda q: "x")
+    assert cache.popular() == [("capital of France?", 2)]

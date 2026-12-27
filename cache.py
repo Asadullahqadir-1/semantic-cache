@@ -2,6 +2,7 @@
        python cache.py ask "How do I cook rice?"      answers one question and stops, for use in scripts
        python cache.py test "Cook rice?" "How is rice made?"      says how close two questions are
        python cache.py list       shows the saved questions and their age
+       python cache.py popular    shows the answers that were reused most
        python cache.py forget "How do I cook rice?"   deletes one saved answer
        python cache.py clear      deletes every saved answer"""
 import json
@@ -66,6 +67,8 @@ class SemanticCache:
                  embedder=embed, clock=time.time):
         self.db = sqlite3.connect(path)
         self.db.execute("CREATE TABLE IF NOT EXISTS answers (question TEXT PRIMARY KEY, facts TEXT, vector TEXT, answer TEXT, saved REAL)")
+        if "used" not in [column[1] for column in self.db.execute("PRAGMA table_info(answers)")]:
+            self.db.execute("ALTER TABLE answers ADD COLUMN used INTEGER DEFAULT 0")  # a cache from an older version
         self.threshold, self.max_age, self.embedder, self.clock = threshold, max_age, embedder, clock
         self.max_answers = max_answers
 
@@ -73,14 +76,23 @@ class SemanticCache:
         with self.db:
             self.db.execute("DELETE FROM answers WHERE saved < ?", (self.clock() - self.max_age,))
         rows = self.db.execute("SELECT vector, answer, question FROM answers WHERE facts = ?", (must_match(question),))
-        best = max(((cosine(json.loads(v), vector), a) for v, a, q in rows if not reordered(q, question) and not opposite(q, question)), default=(0, None))
-        return best[1] if best[0] >= self.threshold else None
+        best = max(((cosine(json.loads(v), vector), a, q) for v, a, q in rows if not reordered(q, question) and not opposite(q, question)), default=(0, None, None))
+        if best[0] < self.threshold:
+            return None
+        with self.db:
+            self.db.execute("UPDATE answers SET used = used + 1 WHERE question = ?", (best[2],))
+        return best[1]
 
     def saved(self) -> list[tuple[str, float]]:
         """The questions that can still be reused, newest first, with their age in hours."""
         now = self.clock()
         return [(question, (now - saved) / 3600) for question, saved in self.db.execute(
             "SELECT question, saved FROM answers WHERE saved >= ? ORDER BY saved DESC", (now - self.max_age,))]
+
+    def popular(self, most: int = 10) -> list[tuple[str, int]]:
+        """The questions whose answers were reused most often."""
+        return self.db.execute("SELECT question, used FROM answers WHERE used > 0 AND saved >= ? ORDER BY used DESC, question LIMIT ?",
+                               (self.clock() - self.max_age, most)).fetchall()
 
     def forget(self, question: str) -> bool:
         """Delete one answer, for example a wrong one. The question must be written as in the list."""
@@ -100,7 +112,7 @@ class SemanticCache:
         result = compute(question)
         if result.strip():  # an empty reply is a failure, not an answer worth keeping
             with self.db:
-                self.db.execute("INSERT OR REPLACE INTO answers VALUES (?,?,?,?,?)",
+                self.db.execute("INSERT OR REPLACE INTO answers (question, facts, vector, answer, saved) VALUES (?,?,?,?,?)",
                                 (question, must_match(question), json.dumps(vector), result, self.clock()))
                 # Every saved answer is compared with every question, so an endless cache gets slow
                 self.db.execute("DELETE FROM answers WHERE rowid NOT IN (SELECT rowid FROM answers "
@@ -147,6 +159,10 @@ def main():
     if sys.argv[1:] == ["list"]:
         for question, hours in cache.saved():
             print(f"{hours:5.1f} hours  {question}")
+        return
+    if sys.argv[1:] == ["popular"]:
+        for question, used in cache.popular():
+            print(f"{used:5} times  {question}")
         return
     if sys.argv[1:2] == ["ask"] and len(sys.argv) == 3 and sys.argv[2].strip():
         reply, hit = cache.answer(sys.argv[2].strip(), lambda q: ask("Answer briefly.", q))
