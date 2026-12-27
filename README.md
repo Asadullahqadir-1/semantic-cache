@@ -31,6 +31,7 @@ python cache.py clear
    must match exactly before an answer is reused.
 3. The same words in another order do not match, so "Lahore to Karachi" and "Karachi to Lahore"
    get their own answers.
+   Neither do opposites, such as "when should I buy" and "when should I sell".
 4. Answers expire after a day, and empty replies are never saved. The newest 1,000 are kept.
 
 ## Limits

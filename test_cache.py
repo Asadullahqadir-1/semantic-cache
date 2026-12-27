@@ -120,3 +120,10 @@ def test_numbers_in_words_count_as_numbers():
     from cache import must_match
     assert must_match("Rice for twenty-five people") == must_match("rice for 25 guests") == must_match("Rice for twenty five")
     assert must_match("Bake for thirty minutes") == must_match("Bake for 30 minutes") != must_match("Bake for thirteen minutes")
+
+
+def test_opposites_are_never_reused():
+    cache = make()  # every question here gets the same vector
+    cache.answer("When should I buy gold?", lambda q: "low")
+    assert cache.answer("When should I sell gold?", lambda q: "high") == ("high", False)
+    assert cache.answer("When should you buy gold?", lambda q: "?")[1] is True

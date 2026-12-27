@@ -19,9 +19,21 @@ TENS = {word: 10 * n for n, word in enumerate("twenty thirty forty fifty sixty s
 NEGATIONS = {"not", "no", "never", "without", "cannot"}
 
 
+# Their vectors are close together, but the answers are not the same
+OPPOSITES = [("buy", "sell"), ("before", "after"), ("with", "without"), ("increase", "decrease"), ("open", "close"),
+             ("start", "stop"), ("min", "max"), ("minimum", "maximum"), ("cheapest", "expensive"), ("highest", "lowest"),
+             ("best", "worst"), ("install", "uninstall"), ("import", "export"), ("enable", "disable"), ("add", "remove")]
+
+
 def cosine(a, b) -> float:
     size = math.hypot(*a) * math.hypot(*b)
     return sum(x * y for x, y in zip(a, b)) / size if size else 0.0
+
+
+def opposite(a: str, b: str) -> bool:
+    """True if one question has a word where the other has its opposite."""
+    first, second = (set(re.findall(r"\w+", q.lower())) for q in (a, b))
+    return any((x in first - second and y in second - first) or (y in first - second and x in second - first) for x, y in OPPOSITES)
 
 
 def must_match(question: str) -> str:
@@ -57,7 +69,7 @@ class SemanticCache:
         with self.db:
             self.db.execute("DELETE FROM answers WHERE saved < ?", (self.clock() - self.max_age,))
         rows = self.db.execute("SELECT vector, answer, question FROM answers WHERE facts = ?", (must_match(question),))
-        best = max(((cosine(json.loads(v), vector), a) for v, a, q in rows if not reordered(q, question)), default=(0, None))
+        best = max(((cosine(json.loads(v), vector), a) for v, a, q in rows if not reordered(q, question) and not opposite(q, question)), default=(0, None))
         return best[1] if best[0] >= self.threshold else None
 
     def saved(self) -> list[tuple[str, float]]:
