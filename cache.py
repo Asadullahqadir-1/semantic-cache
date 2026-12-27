@@ -16,6 +16,8 @@ NUMBERS = {word: str(n) for n, word in enumerate(
     "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen "
     "seventeen eighteen nineteen".split())}
 TENS = {word: 10 * n for n, word in enumerate("twenty thirty forty fifty sixty seventy eighty ninety".split(), 2)}
+CALENDAR = set("monday tuesday wednesday thursday friday saturday sunday january february march april june july august "
+               "september october november december today tomorrow yesterday".split())  # "may" is usually not the month
 NEGATIONS = {"not", "no", "never", "without", "cannot"}
 
 
@@ -46,7 +48,7 @@ def must_match(question: str) -> str:
     # "one" is left out, because it is usually not a number, as in "which one is best"
     text_words = re.sub(r"[^\W\d_]+", lambda m: NUMBERS.get(m[0], m[0]) if m[0] != "one" else m[0], text)
     numbers = re.findall(r"\d+(?:\.\d+)?", text_words)
-    return json.dumps([sorted(numbers), sorted(NEGATIONS & set(re.findall(r"\w+", text))),
+    return json.dumps([sorted(numbers), sorted((NEGATIONS | CALENDAR) & set(re.findall(r"\w+", text))),
                        embed_model()])
 
 

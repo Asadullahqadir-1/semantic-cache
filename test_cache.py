@@ -127,3 +127,10 @@ def test_opposites_are_never_reused():
     cache.answer("When should I buy gold?", lambda q: "low")
     assert cache.answer("When should I sell gold?", lambda q: "high") == ("high", False)
     assert cache.answer("When should you buy gold?", lambda q: "?")[1] is True
+
+
+def test_days_and_months_must_be_the_same():
+    cache = make()
+    cache.answer("Is the shop open on Monday?", lambda q: "yes")
+    assert cache.answer("Is the shop open on Sunday?", lambda q: "no") == ("no", False)
+    assert cache.answer("Will the shop be open on monday?", lambda q: "?")[0] == "yes"
