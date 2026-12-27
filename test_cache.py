@@ -134,3 +134,12 @@ def test_days_and_months_must_be_the_same():
     cache.answer("Is the shop open on Monday?", lambda q: "yes")
     assert cache.answer("Is the shop open on Sunday?", lambda q: "no") == ("no", False)
     assert cache.answer("Will the shop be open on monday?", lambda q: "?")[0] == "yes"
+
+
+def test_the_reason_for_reuse_is_explained():
+    from cache import explain
+    say = lambda a, b, vectors=((1, 0), (1, 0)): explain(a, b, 0.92, lambda texts: vectors)
+    assert say("Cook rice?", "How to cook rice?").endswith("reused: yes.")
+    assert "not close enough" in say("Cook rice?", "Fix a car?", ((1, 0), (0, 1))) and "Closeness 0.000" in say("a", "b", ((1, 0), (0, 1)))
+    assert "differs" in say("Sales in 2024", "Sales in 2025") and "opposite" in say("Buy gold", "Sell gold")
+    assert "another order" in say("Lahore to Karachi", "Karachi to Lahore")

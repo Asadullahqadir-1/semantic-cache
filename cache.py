@@ -1,5 +1,6 @@
 """Usage: python cache.py            starts a chat that shows when the cache was used
        python cache.py ask "How do I cook rice?"      answers one question and stops, for use in scripts
+       python cache.py test "Cook rice?" "How is rice made?"      says how close two questions are
        python cache.py list       shows the saved questions and their age
        python cache.py forget "How do I cook rice?"   deletes one saved answer
        python cache.py clear      deletes every saved answer"""
@@ -106,6 +107,21 @@ class SemanticCache:
         return result, False
 
 
+def explain(first: str, second: str, threshold: float, embedder=embed) -> str:
+    """Why the second question would, or would not, get the answer of the first."""
+    a, b = embedder([first, second])
+    close = cosine(a, b)
+    if must_match(first) != must_match(second):
+        why = "no, because a number, a day or a word such as \"not\" differs"
+    elif opposite(first, second):
+        why = "no, because they ask opposite things"
+    elif reordered(first, second):
+        why = "no, because the same words are in another order"
+    else:
+        why = "yes" if close >= threshold else "no, because they are not close enough"
+    return f"Closeness {close:.3f}, and {threshold} is needed.\nThe answer would be reused: {why}."
+
+
 def saving(times: list[tuple[bool, float]]) -> str:
     """What the cache saved in this chat, compared with the average time of a new answer."""
     hits, new = [t for hit, t in times if hit], [t for hit, t in times if not hit]
@@ -125,6 +141,9 @@ def main():
         reply, hit = cache.answer(sys.argv[2].strip(), lambda q: ask("Answer briefly.", q))
         print(reply)
         print("[from cache]" if hit else "[new answer]", file=sys.stderr)  # kept apart, so a script gets only the answer
+        return
+    if sys.argv[1:2] == ["test"] and len(sys.argv) == 4:
+        print(explain(sys.argv[2], sys.argv[3], cache.threshold))
         return
     if sys.argv[1:2] == ["forget"] and len(sys.argv) == 3:
         if not cache.forget(sys.argv[2]):
