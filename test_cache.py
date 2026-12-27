@@ -114,3 +114,9 @@ def test_one_question_from_the_command_line(monkeypatch, capsys):
         app.main()
         seen.append(capsys.readouterr())
     assert [s.out for s in seen] == ["Boil it.\n"] * 2 and [s.err for s in seen] == ["[new answer]\n", "[from cache]\n"]
+
+
+def test_numbers_in_words_count_as_numbers():
+    from cache import must_match
+    assert must_match("Rice for twenty-five people") == must_match("rice for 25 guests") == must_match("Rice for twenty five")
+    assert must_match("Bake for thirty minutes") == must_match("Bake for 30 minutes") != must_match("Bake for thirteen minutes")

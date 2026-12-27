@@ -13,7 +13,9 @@ import time
 from llm import ask, embed, embed_model, run_cli
 
 NUMBERS = {word: str(n) for n, word in enumerate(
-    "zero one two three four five six seven eight nine ten eleven twelve".split())}
+    "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen "
+    "seventeen eighteen nineteen".split())}
+TENS = {word: 10 * n for n, word in enumerate("twenty thirty forty fifty sixty seventy eighty ninety".split(), 2)}
 NEGATIONS = {"not", "no", "never", "without", "cannot"}
 
 
@@ -26,6 +28,9 @@ def must_match(question: str) -> str:
     """Numbers and negations change the answer but barely change the vector, so they must be identical.
     So must the embedding model, because vectors from different models cannot be compared."""
     text = question.lower().replace("\u2019", "'").replace("n't", " not")
+    # "twenty-five" and "twenty five" are 25, and "twenty" alone is 20
+    text = re.sub(rf"\b({'|'.join(TENS)})(?:[ -]({'|'.join(list(NUMBERS)[1:10])}))?\b",
+                  lambda m: str(TENS[m[1]] + int(NUMBERS.get(m[2], 0))), text)
     # "one" is left out, because it is usually not a number, as in "which one is best"
     text_words = re.sub(r"[^\W\d_]+", lambda m: NUMBERS.get(m[0], m[0]) if m[0] != "one" else m[0], text)
     numbers = re.findall(r"\d+(?:\.\d+)?", text_words)
