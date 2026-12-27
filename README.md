@@ -39,7 +39,8 @@ python cache.py clear
 
 - Swapped names can still be confused if the wording changes too, as in "flights from Lahore to
   Karachi" and "how do I fly from Karachi to Lahore".
-- The 0.92 threshold is a starting point. Test it on your own questions.
+- The 0.92 threshold is a starting point. Try it with `python cache.py test`, then
+  set another value in the environment variable `CACHE_THRESHOLD`.
 - Do not share one cache between users if answers depend on who is asking.
 - The automated tests (`pytest`) use a stand-in for the model. Answer quality with a real model
   has not been measured.

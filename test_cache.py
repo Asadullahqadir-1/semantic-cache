@@ -106,7 +106,7 @@ def test_the_saving_compares_with_new_answers():
 def test_one_question_from_the_command_line(monkeypatch, capsys):
     import cache as app
     shared = make()
-    monkeypatch.setattr(app, "SemanticCache", lambda path: shared)
+    monkeypatch.setattr(app, "SemanticCache", lambda path, threshold: shared)
     monkeypatch.setattr(app, "ask", lambda system, question: "Boil it.")
     monkeypatch.setattr("sys.argv", ["cache.py", "ask", "How do I cook rice?"])
     seen = []
@@ -143,3 +143,12 @@ def test_the_reason_for_reuse_is_explained():
     assert "not close enough" in say("Cook rice?", "Fix a car?", ((1, 0), (0, 1))) and "Closeness 0.000" in say("a", "b", ((1, 0), (0, 1)))
     assert "differs" in say("Sales in 2024", "Sales in 2025") and "opposite" in say("Buy gold", "Sell gold")
     assert "another order" in say("Lahore to Karachi", "Karachi to Lahore")
+
+
+def test_the_threshold_setting():
+    import pytest
+    from cache import threshold_from
+    assert (threshold_from(None), threshold_from(""), threshold_from("0.8")) == (0.92, 0.92, 0.8)
+    for wrong in ("high", "0", "1.5", "nan"):
+        with pytest.raises(ValueError, match="CACHE_THRESHOLD"):
+            threshold_from(wrong)

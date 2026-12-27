@@ -6,6 +6,7 @@
        python cache.py clear      deletes every saved answer"""
 import json
 import math
+import os
 import re
 import sqlite3
 import sys
@@ -131,8 +132,18 @@ def saving(times: list[tuple[bool, float]]) -> str:
     return text + "."
 
 
+def threshold_from(text: str | None) -> float:
+    try:
+        value = float(text or 0.92)
+    except ValueError:
+        value = -1
+    if not 0 < value <= 1:
+        raise ValueError("CACHE_THRESHOLD must be a number above 0 and at most 1, such as 0.92.")
+    return value
+
+
 def main():
-    cache = SemanticCache("cache.db")
+    cache = SemanticCache("cache.db", threshold_from(os.getenv("CACHE_THRESHOLD")))
     if sys.argv[1:] == ["list"]:
         for question, hours in cache.saved():
             print(f"{hours:5.1f} hours  {question}")
