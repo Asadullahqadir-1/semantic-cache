@@ -163,3 +163,16 @@ def test_reuse_is_counted_and_old_caches_still_open(tmp_path):
     for question in ("capital of France?", "What's France's capital?", "capital of France?", "How do I cook rice?"):
         cache.answer(question, lambda q: "x")
     assert cache.popular() == [("capital of France?", 2)]
+
+
+def test_export(tmp_path):
+    import json
+    import pytest
+    import cache as app
+    saved = app.SemanticCache(embedder=lambda texts: [[1.0, 0.0] for _ in texts])
+    saved.answer("What is rice?", lambda q: "\u0686\u0627\u0648\u0644")
+    assert saved.export(tmp_path / "a.json") == 1
+    assert json.loads((tmp_path / "a.json").read_text(encoding="utf-8")) == [
+        {"question": "What is rice?", "answer": "\u0686\u0627\u0648\u0644", "reused": 0}]
+    with pytest.raises(ValueError, match="already exists"):
+        saved.export(tmp_path / "a.json")

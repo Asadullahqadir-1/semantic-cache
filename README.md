@@ -25,6 +25,7 @@ python cache.py ask "How do I cook rice?"
 python cache.py test "Cook rice?" "How is rice made?"      # how close are they?
 python cache.py list
 python cache.py popular
+python cache.py export answers.json
 python cache.py forget "How do I cook rice?"
 python cache.py clear
 ```

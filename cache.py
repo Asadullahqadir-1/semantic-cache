@@ -3,6 +3,7 @@
        python cache.py test "Cook rice?" "How is rice made?"      says how close two questions are
        python cache.py list       shows the saved questions and their age
        python cache.py popular    shows the answers that were reused most
+       python cache.py export answers.json   saves the questions and answers to a new file
        python cache.py forget "How do I cook rice?"   deletes one saved answer
        python cache.py clear      deletes every saved answer"""
 import json
@@ -12,6 +13,7 @@ import re
 import sqlite3
 import sys
 import time
+from pathlib import Path
 
 from llm import ask, embed, embed_model, run_cli
 
@@ -88,6 +90,15 @@ class SemanticCache:
         now = self.clock()
         return [(question, (now - saved) / 3600) for question, saved in self.db.execute(
             "SELECT question, saved FROM answers WHERE saved >= ? ORDER BY saved DESC", (now - self.max_age,))]
+
+    def export(self, path: Path) -> int:
+        """Write the answers that can still be reused, newest first. Never replaces a file."""
+        rows = self.db.execute("SELECT question, answer, used FROM answers WHERE saved >= ? ORDER BY saved DESC",
+                               (self.clock() - self.max_age,)).fetchall()
+        if path.exists():
+            raise ValueError(f"{path} already exists. Choose another name.")
+        path.write_text(json.dumps([{"question": q, "answer": a, "reused": n} for q, a, n in rows], indent=2, ensure_ascii=False), encoding="utf-8")
+        return len(rows)
 
     def popular(self, most: int = 10) -> list[tuple[str, int]]:
         """The questions whose answers were reused most often."""
@@ -171,6 +182,9 @@ def main():
         return
     if sys.argv[1:2] == ["test"] and len(sys.argv) == 4:
         print(explain(sys.argv[2], sys.argv[3], cache.threshold))
+        return
+    if sys.argv[1:2] == ["export"] and len(sys.argv) == 3:
+        print(f"Saved {cache.export(Path(sys.argv[2]))} answer(s) to {sys.argv[2]}")
         return
     if sys.argv[1:2] == ["forget"] and len(sys.argv) == 3:
         if not cache.forget(sys.argv[2]):
